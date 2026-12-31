@@ -465,9 +465,10 @@ function emaPage(){const o=others();if(emaPg>=pages())emaPg=0;return emaPg?o.sli
 async function gas(body){const a=new AbortController(),k=setTimeout(()=>a.abort(),25000);try{const r=await fetch(GAS_URL,body?{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'text/plain;charset=utf-8'},signal:a.signal,keepalive:true}:{signal:a.signal});return await r.json()}finally{clearTimeout(k)}}
 function gotList(l){if(!Array.isArray(l))return;sharedL=l.filter(e=>e&&e.i&&e.w).slice(0,120).map(e=>({i:String(e.i),w:String(e.w).slice(0,72),n:String(e.n||'').slice(0,24)}));store.set('shared',sharedL);if(ready)rackUpdate();if(S.phase==='ema'&&!walk&&!busy&&$('ph').textContent==='絵馬')flow.ema()}
 async function pull(){if(!GAS_URL||sending)return;try{const d=await gas();if(d.ok&&!sending)gotList(d.list)}catch{}}
-async function push(){if(!GAS_URL||sending)return;const q=mineL.filter(e=>e.p);if(!q.length)return;sending=true;clearTimeout(retryT);let bad=false;
-  for(const e of q){try{const d=await gas({i:e.i,w:e.w,n:e.n});if(d.ok||d.bad){delete e.p;store.set('ema',mineL);if(d.ok)gotList(d.list)}else{bad=true;break}}catch{bad=true;break}}
-  sending=false;if(bad){failN++;retryT=setTimeout(push,Math.min(60000,4000*2**(failN-1)));if(failN===2&&S.phase==='ema'&&$('ph').textContent==='絵馬を掛けました')hint('いま通信が不安定です。つながったら自動でみんなの絵馬掛けに届きます。')}else{failN=0;if(mineL.some(e=>e.p))push()}}
+const told=t=>{if($('ph').textContent==='絵馬を掛けました')hint(t)};
+async function push(){if(!GAS_URL||sending)return;const q=mineL.filter(e=>e.p);if(!q.length)return;sending=true;clearTimeout(retryT);let bad=false,why='';
+  for(const e of q){try{const d=await gas({i:e.i,w:e.w,n:e.n});if(d.ok||d.bad){delete e.p;store.set('ema',mineL);if(d.ok){gotList(d.list);told('みんなの絵馬掛けに届きました。願いが叶いますように。')}}else{why='GASが混み合っています';bad=true;break}}catch(x){why=!navigator.onLine?'オフラインです':x.name==='AbortError'?'GASの応答がありません':x.name==='SyntaxError'?'GASがエラーを返しました':'GASにつながりません';console.warn(x);bad=true;break}}
+  sending=false;if(bad){failN++;retryT=setTimeout(push,Math.min(60000,4000*2**(failN-1)));told(`まだ届いていません（${why}）。自動で送り直します。`)}else{failN=0;if(mineL.some(e=>e.p))push()}}
 addEventListener('online',push);setInterval(()=>{if(S.phase==='ema'&&!document.hidden)pull()},30000);
 
 /* ---------- 参拝の流れ ---------- */
@@ -537,7 +538,7 @@ $('keepBtn').onclick=()=>{shut('mMikuji');after('財布などに入れて、と�
 function after(t){say(fortunes[S.mk.f].n+'でした',t,[['絵馬へ進む',toEma],['もう一度引く',openMikuji,1]],7)}
 function preview(){S.wish=$('wish').value;S.who=$('who').value;emaDraw($('emaCv'),S.wish||'願いごと',S.who);$('hangBtn').disabled=!S.wish.trim()}
 $('wish').oninput=$('who').oninput=preview;
-$('hangBtn').onclick=()=>{const w=$('wish').value.trim(),n=$('who').value.trim();if(!w)return;const e={i:Date.now().toString(36)+Math.random().toString(36).slice(2,10),w,n,t:Date.now()};if(GAS_URL)e.p=1;mineL.push(e);mineL=mineL.filter((x,k)=>x.p||k>=mineL.length-6);store.set('ema',mineL);emaPg=0;freshKey=e.i;rackUpdate();push();shut('mEma');$('wish').value='';S.wish='';say('絵馬を掛けました','正面に掛かっています。願いが叶いますように。',[['御朱印をいただく',goshuin],['もう一枚書く',openEma,1]],8)};
+$('hangBtn').onclick=()=>{const w=$('wish').value.trim(),n=$('who').value.trim();if(!w)return;const e={i:Date.now().toString(36)+Math.random().toString(36).slice(2,10),w,n,t:Date.now()};if(GAS_URL)e.p=1;mineL.push(e);mineL=mineL.filter((x,k)=>x.p||k>=mineL.length-6);store.set('ema',mineL);emaPg=0;freshKey=e.i;rackUpdate();push();shut('mEma');$('wish').value='';S.wish='';say('絵馬を掛けました',GAS_URL?'正面に掛かっています。みんなの絵馬掛けに送っています…':'正面に掛かっています。Claude上の画面なので、みんなへの共有はされません。',[['御朱印をいただく',goshuin],['もう一枚書く',openEma,1]],8)};
 $('noEma').onclick=()=>shut('mEma');
 function goshuin(){const n=new Date(),key=n.getFullYear()+'-'+(n.getMonth()+1)+'-'+n.getDate(),v=store.get('visits',[]);if(!v.includes(key))v.push(key);store.set('visits',v.slice(-60));
   const two=n.getMonth()===0&&n.getDate()<=3&&v.includes(n.getFullYear()-1+'-12-31');
