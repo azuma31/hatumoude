@@ -117,7 +117,7 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem('hatsumode.'+k)
 let calm=store.get('calm',false);document.body.classList.toggle('calm',calm);
 const SHRINE='初日神社';
 /* ▼ みんなの絵馬を共有するとき、GASのウェブアプリURL（…/exec）をここに貼る。空ならこのブラウザだけに保存 ▼ */
-const GAS_URL='';
+const GAS_URL='https://script.google.com/macros/s/AKfycbxGQfWv_ywHkDqtFNTLfgoi1gzNGA4XURXU5ASgqRtS65e3b4mHHvMccspYKp9pdJ7H/exec';
 const t0=new Date(), YEAR=t0.getMonth()===11?t0.getFullYear()+1:t0.getFullYear();
 const ETO='子丑寅卯辰巳午未申酉戌亥'[(YEAR-4)%12];
 const kan=n=>{const d='〇一二三四五六七八九';return n<10?d[n]:(n<20?'':d[n/10|0])+'十'+(n%10?d[n%10]:'')};
