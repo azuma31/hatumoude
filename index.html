@@ -117,7 +117,9 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem('hatsumode.'+k)
 let calm=store.get('calm',false);document.body.classList.toggle('calm',calm);
 const SHRINE='初日神社';
 /* ▼ みんなの絵馬を共有するとき、GASのウェブアプリURL（…/exec）をここに貼る。空ならこのブラウザだけに保存 ▼ */
-const GAS_URL='https://script.google.com/macros/s/AKfycbxGQfWv_ywHkDqtFNTLfgoi1gzNGA4XURXU5ASgqRtS65e3b4mHHvMccspYKp9pdJ7H/exec';
+const SHARE_URL='https://script.google.com/macros/s/AKfycbxGQfWv_ywHkDqtFNTLfgoi1gzNGA4XURXU5ASgqRtS65e3b4mHHvMccspYKp9pdJ7H/exec';
+// Claude上のプレビューは外部と通信できないので、そこでは共有を使わない
+const GAS_URL=window.claude||/claude/.test(location.hostname)?'':SHARE_URL;
 const t0=new Date(), YEAR=t0.getMonth()===11?t0.getFullYear()+1:t0.getFullYear();
 const ETO='子丑寅卯辰巳午未申酉戌亥'[(YEAR-4)%12];
 const kan=n=>{const d='〇一二三四五六七八九';return n<10?d[n]:(n<20?'':d[n/10|0])+'十'+(n%10?d[n%10]:'')};
@@ -377,7 +379,8 @@ function rackUpdate(){const list=emaPage(),keys=new Set(list.map(e=>e.i));
   slots.forEach((k,i)=>{if(k&&!keys.has(k))slots[i]=null});
   // いま書いた絵馬は必ず正面へ。そこにあった絵馬は空いた所へ移す
   if(freshKey&&keys.has(freshKey)&&slots[10]!==freshKey)slots[10]=freshKey;
-  const rest=list.filter(e=>!slots.includes(e.i));for(const i of SPOTS){if(!rest.length)break;if(!slots[i]){const e=rest.shift();slots[i]=e.i;job(i,e)}}
+  const rest=list.filter(e=>!slots.includes(e.i));for(const i of SPOTS){if(!rest.length)break;if(!slots[i])slots[i]=rest.shift().i}
+  slots.forEach((k,i)=>{if(k)job(i,list.find(e=>e.i===k))});
   if(emaPg===0)slots.forEach((k,i)=>{if(!k&&i!==10)job(i,{i:'deco'+i,w:deco[i%10],n:'',deco:1});else if(!k)job(i,null)});else slots.forEach((k,i)=>k||job(i,null))}
 const hung=Array(21).fill(null);
 function job(i,e){const key=e?e.i:null;if(hung[i]?.key===key||(!hung[i]&&!key))return;rackJobs.push(()=>{const now=slots[i];if(e&&!e.deco&&now!==e.i||(!e||e.deco)&&now)return;if(hung[i]?.key===key)return;
